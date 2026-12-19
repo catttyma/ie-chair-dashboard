@@ -124,3 +124,10 @@ textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px;r
 .cloud-status .ok{color:var(--ok,#16a34a)}.cloud-status .bad{color:var(--bad,#dc2626)}
 .drawer-sub{font-size:13px;margin:14px 0 4px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.badge.cloud.busy::before{animation:none}}
+
+/* V2：頁面導覽 */
+.view-nav{display:flex;gap:4px;margin-top:8px;overflow-x:auto;scrollbar-width:thin}
+.view-nav button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:8px 14px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.view-nav button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.view-nav button:hover{color:var(--text)}
+.badge.admin{color:var(--bad);border-color:var(--bad)}

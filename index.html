@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IE Chair 組裝線即時監控中心 · 融合版 V1</title>
+<title>IE Chair 組裝線即時監控中心 · 融合完整版 V2</title>
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <header class="topbar" id="topbar">
   <div class="topbar-row">
-    <h1 class="brand">IE Chair 組裝線即時監控中心 <small>融合版 V1</small></h1>
+    <h1 class="brand">IE Chair 組裝線即時監控中心 <small>融合完整版 V2</small></h1>
     <div class="ctrl">
       <label class="field">組別
         <select id="groupSelect" aria-label="組別"></select>
@@ -25,13 +25,19 @@
     <div class="badges">
       <span id="lockBadge" class="badge lock" hidden>🔒 已鎖定</span>
       <span id="sampleBadge" class="badge sample" hidden>目前為範例資料</span>
-      <span id="cloudBadge" class="badge cloud" hidden title="資料來自 Supabase，僅讀取不寫入">☁ 雲端唯讀</span>
+      <span id="cloudBadge" class="badge cloud" hidden title="資料來自 Supabase">☁ 雲端</span>
+      <span id="adminBadge" class="badge admin" hidden>🛡 管理員模式</span>
       <span class="muted small">更新：<time id="lastUpdated">—</time></span>
     </div>
   </div>
+  <nav class="view-nav" id="viewNav" role="tablist" aria-label="頁面">
+    <button type="button" role="tab" data-view="dashboard" aria-selected="true">📊 分析儀表板</button>
+    <button type="button" role="tab" data-view="production" aria-selected="false">🏭 生產監控（老師版）</button>
+    <button type="button" role="tab" data-view="admin" aria-selected="false">🛠 管理中心</button>
+  </nav>
 </header>
 
-<main class="wrap">
+<main class="wrap view" id="view-dashboard" data-view="dashboard">
   <section id="banner" class="banner" aria-live="polite"></section>
 
   <section id="kpiGrid" class="kpi-grid" aria-label="關鍵指標"></section>
@@ -98,6 +104,11 @@
     <span class="muted small" id="expName"></span>
   </section>
 </main>
+<!-- 老師版 A 站功能（由 js/production.js 渲染）：流程圖、統計摘要、Takt、WIP/Starved、Buffer、Rework 成本、Event Log -->
+<main class="wrap view" id="view-production" data-view="production" hidden></main>
+<!-- 老師版管理功能（由 js/admin.js 與 js/flowEditor.js 渲染）-->
+<main class="wrap view" id="view-admin" data-view="admin" hidden></main>
+<div id="modalRoot"></div>
 
 <div id="drawerMask" class="mask" hidden></div>
 <aside id="dataPanel" class="drawer" aria-hidden="true" aria-label="資料面板">
@@ -105,8 +116,8 @@
   <div class="drawer-body">
     <div id="dataSummary" class="summary"></div>
     <fieldset class="cloud-box">
-      <legend>☁ 雲端即時（Supabase · 唯讀）</legend>
-      <p class="muted small">與老師版監控中心共用同一個資料庫。本頁只讀取 event／station_flow／station_wip，不會寫入或刪除任何資料。</p>
+      <legend>☁ 雲端即時（Supabase）</legend>
+      <p class="muted small">與老師版監控中心共用同一個資料庫。分析儀表板只讀取；寫入（模式切換、編輯流程、刪除）僅在「管理中心」以 PIN 解鎖後進行。</p>
       <label class="field block">Project URL<input id="cloudUrl" type="url" spellcheck="false" autocomplete="off"></label>
       <label class="field block">Publishable / anon key<input id="cloudKey" type="text" spellcheck="false" autocomplete="off"></label>
       <label class="field block">自動同步（秒，0 = 關閉）<input id="cloudPoll" type="number" min="0" max="600" step="5"></label>
@@ -136,6 +147,11 @@
 <script src="js/data.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/sb.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/flowEditor.js"></script>
+<script src="js/production.js"></script>
+<script src="js/views.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

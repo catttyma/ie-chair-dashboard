@@ -69,9 +69,19 @@
         c._ids[id] = { station_id: id, station_name: r.station_name || id, wip_limit: 0, init_wip: 0, supply_mode: 'FINITE' };
         c.stations.push(c._ids[id]);
       }
+      // 老師版 ieBufferIds：REWORK（重工回流）連線不算正常流向邊
+      if (String(r.line_type || '').toUpperCase() === 'REWORK') return;
       var nx = r.next_station_id ? String(r.next_station_id).toUpperCase() : null;
       var dup = c.flow_edges.some(function (e) { return e.from === id && e.to === nx; });
       if (!dup) c.flow_edges.push({ from: id, to: nx });
+    });
+
+    // 只有 REWORK 連線的站：視為出口站
+    Object.keys(configs).forEach(function (k) {
+      var c = configs[k];
+      c.stations.forEach(function (s) {
+        if (!c.flow_edges.some(function (e) { return e.from === s.station_id; })) c.flow_edges.push({ from: s.station_id, to: null });
+      });
     });
 
     // 下游站若只出現在 next_station_id，也補成節點
@@ -113,7 +123,7 @@
     var t0 = Date.now();
     return Promise.all([
       getAll(cfg, 'event?select=*&order=start_time.asc'),
-      getAll(cfg, 'station_flow?select=group_id,station_id,station_name,next_station_id&order=id.asc'),
+      getAll(cfg, 'station_flow?select=*&order=id.asc'),
       getAll(cfg, 'station_wip?select=group_id,station_id,input_wip')
     ]).then(function (res) {
       var conv = window.IEData.rowsToEvents(res[0]);
