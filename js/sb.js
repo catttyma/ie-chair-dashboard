@@ -1,4 +1,4 @@
-/* 共用 Supabase REST 讀寫層（與老師版 A 站同一個資料庫、同一把 publishable key）
+/* 共用 Supabase REST 讀寫層（資料庫設定見 js/config.js）
  * window.IESB = { url(), key(), headers(extra), get(path), getAll(table, query), post(table, body, opts),
  *                 patch(path, body), del(path), rpc(fn, args) }
  * path 例：'station_wip?group_id=eq.G01&station_id=eq.ST01_LIMIT&select=id'
@@ -8,7 +8,8 @@
   'use strict';
   function cfg() {
     var c = window.IECloud ? window.IECloud.getSettings() : null;
-    return c || { url: 'https://dnbngzuwaltmkalfyydk.supabase.co', key: 'sb_publishable_DeHuWKMzk_smJiNPn4XJfw_-q0MiP-s' };
+    var k = window.IE_CONFIG || {};
+    return c || { url: k.supabaseUrl || '', key: k.supabaseKey || '' };
   }
   function base() { return cfg().url.replace(/\/+$/, '') + '/rest/v1/'; }
   function headers(extra) {
@@ -25,6 +26,7 @@
       console.warn('[dryrun] 已攔截寫入', method, path, body);
       return Promise.resolve(method === 'POST' ? [] : null);
     }
+    if (!cfg().url || !cfg().key) return Promise.reject(new Error('尚未設定資料庫：請在 js/config.js 填入 Supabase URL 與 publishable key'));
     var h = headers(extraHeaders);
     if (body !== undefined) h['Content-Type'] = 'application/json';
     return fetch(base() + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' })

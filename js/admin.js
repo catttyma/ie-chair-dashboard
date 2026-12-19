@@ -1,5 +1,5 @@
-/* 管理中心（老師版 A 站全部管理功能移植）· window.IEAdmin
- * 雲端行為與老師版完全一致：同一組資料表（station_wip / station_flow / event / production_run / wip_timeline）、
+/* 管理中心 · window.IEAdmin
+ * 雲端行為與原版完全一致：同一組資料表（station_wip / station_flow / event / production_run / wip_timeline）、
  * 同樣的魔術字串（SYSTEM_MODE / GROUP_MODE / GROUP_CONFIG / *_LIMIT / *_RAW）、同樣的編碼、PIN 預設 1688 存 localStorage、15 分鐘自動上鎖。
  * 所有雲端存取一律經 window.IESB。
  */
@@ -8,7 +8,7 @@
 
   var PIN_KEY = 'ie_chair_admin_pin', DEFAULT_PIN = '1688';
   var CFG_KEY = 'ie_chair_cloud_group_cfg';
-  var TEACHER_BASE = 'https://lctsaio365.github.io/Class_B/';
+  // 本站自有頁面：qrcode.html（工站 QR 桌牌）、timer.html（掃碼計時）、index.html（監控中心）
   var AUTO_LOCK_MS = 15 * 60 * 1000;
   var IDLE_PAUSE_MS = 600 * 1000;
 
@@ -125,7 +125,7 @@
     return { startCd: Math.min(5, Math.max(1, rem || 3)), finishCd: fallbackFinish || 4, maxWip: 0 };
   }
 
-  /* 讀取該組目前模式：優先 GROUP_MODE，無則回退 SYSTEM_MODE（與老師版 loadAll 相同） */
+  /* 讀取該組目前模式：優先 GROUP_MODE，無則回退 SYSTEM_MODE */
   async function getSystemMode(group) {
     var grp = group && group !== 'ALL' ? group : 'ALL';
     var path = grp !== 'ALL'
@@ -156,7 +156,7 @@
     };
   }
 
-  /* 雲端寫入：單組寫 GROUP_MODE；ALL 寫 SYSTEM_MODE（與老師版相同） */
+  /* 雲端寫入：單組寫 GROUP_MODE；ALL 寫 SYSTEM_MODE */
   async function upsertSystemModeCloud(modeVal, roundVal, startCdVal, finishCdVal, targetGroup) {
     var inVal = encodeSystemModeInput(modeVal, roundVal);
     var outVal = encodeSystemCooldownOutput(startCdVal, finishCdVal);
@@ -196,7 +196,7 @@
     } catch (e) { console.warn('station_wip 寫入略過', targetGrp, stId, e); }
   }
 
-  /* ================= 流程繼承（老師版 fetchAndResolveFlowsForRound） ================= */
+  /* ================= 流程繼承 ================= */
   var flowCache = {};
   function setExplicitlyClearedFlowFlag(flowKey, isCleared) {
     if (!flowKey) return;
@@ -450,7 +450,7 @@
     var p = parseInt(val, 10);
     if (!isNaN(p) && p >= 1 && p <= 10) {
       S.pendingTestRound = p;
-      S.round = 'T' + p;       // 同步檢視場次（老師版同步下方檢視的測試組數）
+      S.round = 'T' + p;       // 同步檢視場次
       render();
     }
   }
@@ -558,7 +558,7 @@
     try {
       await upsertCloudWipRecordStrict('SYSTEM', 'GROUP_CONFIG', maxN, outCode);
       closeModal();
-      alert('☁️ 已儲存至雲端資料庫！\n\n目前總組數：' + maxN + ' 組（G01 ~ G' + String(maxN).padStart(2, '0') + '）\nTA 區隔組：G' + String(taS).padStart(2, '0') + ' ~ G' + String(taE).padStart(2, '0') + '\n\n其他電腦的工蓋螢幕、QR Code 頁與分析看板重新整理後就會自動同步！');
+      alert('☁️ 已儲存至雲端資料庫！\n\n目前總組數：' + maxN + ' 組（G01 ~ G' + String(maxN).padStart(2, '0') + '）\nTA 區隔組：G' + String(taS).padStart(2, '0') + ' ~ G' + String(taE).padStart(2, '0') + '\n\n其他電腦的監控看板、QR 桌牌與計時頁重新整理後就會自動同步！');
     } catch (err) {
       closeModal();
       alert('已套用至本機畫面，但雲端寫入失敗：' + err.message);
@@ -571,8 +571,7 @@
     else await SB().post('station_wip', { group_id: g, station_id: st, input_wip: i, output_wip: o });
   }
 
-  // 本站未代管 qrcode.html／工蓋螢幕.html，連結一律指向老師站
-  function getSiteDirBaseUrl() { return TEACHER_BASE; }
+  function getSiteDirBaseUrl() { return location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, ''); }
   function ownBoardUrl(g) {
     var u = location.href.split('#')[0].split('?')[0];
     return u + '?group=' + encodeURIComponent(g) + '&lock=1';
@@ -581,15 +580,14 @@
     if (!guardAdmin()) return;
     var base = getSiteDirBaseUrl(), rows = getGroupList().map(function (g) {
       var sec = getGroupSectionLabel(g), badge = sec ? g + ' (' + sec + ')' : g;
-      var screenUrl = base + '工蓋螢幕.html?group=' + g + '&lock=1';
+      var screenUrl = ownBoardUrl(g);
       var qrUrl = base + 'qrcode.html?group=' + g + '&lock=1';
       return '<div class="ad-linkrow"><span class="badge lock">' + esc(badge) + '</span>' +
         '<input type="text" readonly value="' + esc(screenUrl) + '" onclick="this.select()">' +
         '<button type="button" class="btn small" data-ad="copy-url" data-url="' + esc(screenUrl) + '" data-g="' + esc(g) + '">📋 複製看板網址</button>' +
-        '<button type="button" class="btn small" data-ad="copy-url" data-url="' + esc(ownBoardUrl(g)) + '" data-g="' + esc(g) + '" data-own="1">📋 融合版網址</button>' +
         '<a class="btn small" href="' + esc(qrUrl) + '" target="_blank" rel="noopener">🖨️ ' + esc(g) + ' QR頁 ❯</a></div>';
     }).join('');
-    openModal('<h3>🔗 各組專屬網址清單</h3><p class="muted small">🌐 網站根目錄：<code>' + esc(base) + '</code>（工蓋螢幕與 QR Code 頁由老師站代管）</p>' +
+    openModal('<h3>🔗 各組專屬網址清單</h3><p class="muted small">🌐 網站根目錄：<code>' + esc(base) + '</code>（監控看板、QR 桌牌、掃碼計時皆為本站頁面）</p>' +
       '<div class="ad-linklist">' + rows + '</div>' +
       '<div class="ad-actions"><button type="button" class="btn" data-ad="copy-all">📋 一鍵複製全部網址</button><button type="button" class="btn primary" data-ad="modal-close">關閉</button></div>');
   }
@@ -600,10 +598,10 @@
   }
   function copyAllGroupLinks() {
     var base = getSiteDirBaseUrl(), ids = getGroupList();
-    var lines = ['【IE Chair 各組專屬工蓋螢幕監控網址 (內附前往該組 QR Code 連結)】'];
+    var lines = ['【IE Chair 各組專屬監控網址 (內附該組 QR 桌牌連結)】'];
     ids.forEach(function (g) {
       var sec = getGroupSectionLabel(g);
-      lines.push(g + (sec ? ' (' + sec + ')' : '') + ' 專屬看板：' + base + '工蓋螢幕.html?group=' + g + '&lock=1');
+      lines.push(g + (sec ? ' (' + sec + ')' : '') + ' 專屬看板：' + ownBoardUrl(g));
     });
     copyText(lines.join('\n'), '✓ 已複製 ' + ids[0] + ' ~ ' + ids[ids.length - 1] + ' 全部 ' + ids.length + ' 組專屬網址清單！可直接貼上至 Line 群組或教學平台。');
   }
@@ -968,7 +966,7 @@
     h += '<section class="card"><div class="card-head"><h2>📈 Run／WIP 時間軸管理</h2></div>' + runHtml +
       '<div class="row-btns"><button type="button" class="btn" data-ad="backfill"' + dis + '>📥 由歷史 Event 匯入／重建 WIP 表</button>' +
       '<button type="button" class="btn" data-ad="close-run"' + (hasActive && !S.busy ? '' : ' disabled') + '>⏹ 結束本場次 Run</button></div>' +
-      '<p class="hint">重建會刪除並重寫該場次的 production_run 與 wip_timeline，並回填 event 的日期時間欄位（與老師版相同）。</p></section>';
+      '<p class="hint">重建會刪除並重寫該場次的 production_run 與 wip_timeline，並回填 event 的日期時間欄位。</p></section>';
 
     // 5. 危險區
     h += '<section class="card ad-danger"><div class="card-head"><h2>🗑️ 危險操作</h2></div><div class="row-btns">' +
@@ -1002,7 +1000,7 @@
       case 'modal-close': closeModal(); break;
       case 'cfg-save': saveGroupConfigToCloud(); break;
       case 'copy-all': copyAllGroupLinks(); break;
-      case 'copy-url': copyText(b.getAttribute('data-url'), '✓ 已複製【' + b.getAttribute('data-g') + '】專屬' + (b.getAttribute('data-own') ? '融合版看板' : '工蓋螢幕') + '網址！'); break;
+      case 'copy-url': copyText(b.getAttribute('data-url'), '✓ 已複製【' + b.getAttribute('data-g') + '】專屬' + '監控看板' + '網址！'); break;
     }
   }
   function onChangeEvt(e) {
@@ -1050,7 +1048,7 @@
     resetAutoLock: resetAutoLock,
     lock: lockAdmin,
     unlock: unlockAdmin,
-    // 供 flowEditor 等模組重用（與老師版同名同行為）
+    // 供 flowEditor 等模組重用
     resetGroupWipForNewRound: resetGroupWipForNewRound,
     deleteGroupFlowsFromCloudAndLocal: deleteGroupFlowsFromCloudAndLocal,
     deleteGroupRoundEvents: deleteGroupRoundEvents,
