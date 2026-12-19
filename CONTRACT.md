@@ -103,3 +103,28 @@ IECharts.STATE_COLORS = { blocked, starved, bottleneck, low, ok, idle }
 - 讀取：`event`（全部，分頁 1000）、`station_flow`、`station_wip`。對應：`G01-T3`→config key `G01|T3`、`G01`→`G01|*`；`ST01_LIMIT.input_wip`→wip_limit；`ST01.input_wip`→init_wip；無上游的站→`supply_mode:"INFINITE"`。
 - 首次開啟（沒有已匯入資料時）自動連雲端，每 `pollSec`（預設 15 秒）同步一次，背景分頁暫停；資料簽章不變不重繪。連線失敗退回範例資料。
 - 連線設定在「資料」面板，存於 localStorage `ie_fusion_cloud_v1`。匯入 CSV 或載入範例會切到離線並停止同步；按「連線並同步」切回雲端。
+
+---
+# V2：老師版全部功能合併（branch `feature/full-teacher-merge`）
+
+使用者決定：**老師版 A 站（reference/A_teacher_original.html）的全部功能都要保留，寫入行為完全照老師版**（同一個 Supabase、同樣的資料表與魔術字串、PIN 預設 1688 存 localStorage、15 分鐘自動上鎖），但介面全部改寫成融合版的亮色系風格（CSS 變數見 css/styles.css 開頭；`.card .btn .btn.primary .badge .tbl .field .chip .kpi` 等既有 class 可直接用）。
+
+## 頁面
+- `#view-dashboard`：既有分析儀表板（js/app.js，不動）
+- `#view-production`：老師版生產監控頁 → `js/production.js`
+- `#view-admin`：老師版管理功能 → `js/admin.js`（模式、PIN、組別設定、連結、刪除、Run 管理）＋ `js/flowEditor.js`（工站拓撲編輯器）
+- `#modalRoot`：所有 modal 掛這裡。頁面切換由 js/views.js 處理，切換時 document 發出 `ie:view`（detail.view）。
+- 表頭組別／場次由 app.js 管理；每次變更發出 `ie:selection`（detail.group, detail.round, detail.source）。讀取：`IEApp.state.group / round`；寫入雲端後呼叫 `IEApp.syncCloud()` 讓儀表板重抓。
+
+## 共用
+- `window.IESB`（js/sb.js）：get / getAll / post / patch / del / rpc，全部回 Promise，失敗 throw。**所有雲端存取一律透過 IESB**，不要再硬寫 URL/KEY。
+- `IEData.escapeHTML` 跳脫所有插入 innerHTML 的資料。
+- 每個模組各自的 CSS 寫在自己的檔：`css/admin.css`、`css/flow.css`、`css/production.css`（由模組在執行時以 `<link>` 注入，或由整合者加到 index.html）。
+
+## 模組 API
+```js
+window.IEAdmin = { isUnlocked():bool, onChange(cb), requireUnlocked():bool /*未解鎖則提示並回 false*/,
+                   deleteEvent(id):Promise, getSystemMode(group):Promise<{round:'T1'..'T10'|'OFFICIAL', ...}> }
+window.IEFlow  = { open(group, roundKey), resolveFlow(group, roundKey):Promise<rows> /*老師版 fetchAndResolveFlowsForRound 的繼承規則*/ }
+window.IEProduction = { render() }
+```

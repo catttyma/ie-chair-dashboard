@@ -85,6 +85,7 @@
       if (S.group) p.set('group', S.group);
       if (S.round) p.set('round', S.round);
       if (S.locked) p.set('lock', '1');
+      var cur = new URLSearchParams(location.search); ['view', 'dryrun'].forEach(function (k) { var v = cur.get(k); if (v) p.set(k, v); }); // 保留頁面參數
       history.replaceState(null, '', location.pathname + '?' + p.toString());
     } catch (e) {}
   }
@@ -139,6 +140,8 @@
     renderDataSummary();
     updateExportName();
     window.scrollTo(0, y);
+    // 通知其他頁面模組（生產監控／管理中心）目前組別與場次
+    try { document.dispatchEvent(new CustomEvent('ie:selection', { detail: { group: S.group, round: S.round, source: S.source } })); } catch (e) {}
   }
 
   function renderAll() {
@@ -297,7 +300,7 @@
   function renderDataSummary() {
     guard('資料摘要', 'dataSummary', function () {
       var ds = S.ds, groups = D().listGroups(ds);
-      var srcLbl = { cloud: '雲端 Supabase（唯讀）', sample: '範例資料', 'import': '匯入資料' }[S.source] || '匯入資料';
+      var srcLbl = { cloud: '雲端 Supabase', sample: '範例資料', 'import': '匯入資料' }[S.source] || '匯入資料';
       $('dataSummary').innerHTML = '來源：<b>' + srcLbl + '</b><br>事件 <b>' + ds.events.length + '</b> 筆 · 組別 <b>' + groups.length + '</b>（' + esc(groups.join('、')) + '）';
     });
   }
@@ -475,7 +478,7 @@
     var on = S.source === 'cloud';
     b.hidden = !on;
     b.className = 'badge cloud' + (c.busy ? ' busy' : '') + (c.err ? ' err' : '');
-    b.textContent = c.err ? '☁ 雲端連線失敗' : (c.busy && !c.at ? '☁ 連線中…' : '☁ 雲端唯讀' + (c.at ? ' · ' + c.at.toLocaleTimeString('zh-TW', { hour12: false }) : ''));
+    b.textContent = c.err ? '☁ 雲端連線失敗' : (c.busy && !c.at ? '☁ 連線中…' : '☁ 雲端同步' + (c.at ? ' · ' + c.at.toLocaleTimeString('zh-TW', { hour12: false }) : ''));
     if (!st) return;
     var h = '';
     if (c.err) h += '<div class="bad">✕ ' + esc(c.err) + '</div>';
@@ -518,6 +521,6 @@
     });
   }
 
-  window.IEApp = { init: init, refresh: refresh, state: S };
+  window.IEApp = { init: init, refresh: refresh, state: S, syncCloud: function () { syncCloud(false); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
