@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IE Chair 組裝線即時監控中心 · 融合版 V1</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="topbar-row">
+    <h1 class="brand">IE Chair 組裝線即時監控中心 <small>融合版 V1</small></h1>
+    <div class="ctrl">
+      <label class="field">組別
+        <select id="groupSelect" aria-label="組別"></select>
+      </label>
+      <button id="lockBtn" class="btn" type="button" aria-pressed="false" title="鎖定組別與場次">🔓 鎖定</button>
+      <button id="refreshBtn" class="btn primary" type="button">↻ 重新整理</button>
+      <button id="dataBtn" class="btn" type="button" aria-controls="dataPanel">資料</button>
+      <button id="themeBtn" class="btn icon" type="button" aria-label="切換深淺色">◐</button>
+    </div>
+  </div>
+  <div class="topbar-row sub">
+    <div id="roundSeg" class="seg" role="tablist" aria-label="場次"></div>
+    <div class="badges">
+      <span id="lockBadge" class="badge lock" hidden>🔒 已鎖定</span>
+      <span id="sampleBadge" class="badge sample" hidden>目前為範例資料</span>
+      <span id="cloudBadge" class="badge cloud" hidden title="資料來自 Supabase，僅讀取不寫入">☁ 雲端唯讀</span>
+      <span class="muted small">更新：<time id="lastUpdated">—</time></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="banner" class="banner" aria-live="polite"></section>
+
+  <section id="kpiGrid" class="kpi-grid" aria-label="關鍵指標"></section>
+
+  <section class="card main-card" id="wipCard">
+    <div class="card-head">
+      <h2>在製品（WIP）監控</h2>
+      <div class="tabs" id="wipTabs" role="tablist">
+        <button class="tab active" data-tab="limit" role="tab">站別 WIP vs 上限</button>
+        <button class="tab" data-tab="timeline" role="tab">WIP 階梯時間軸</button>
+        <button class="tab" data-tab="inout" role="tab">In/Out 累積差額</button>
+      </div>
+    </div>
+    <div class="chart-box tall" id="wipBody">
+      <div class="pane" data-pane="limit"><canvas id="cvWipLimit"></canvas></div>
+      <div class="pane" data-pane="timeline" hidden><canvas id="cvWipTimeline"></canvas></div>
+      <div class="pane" data-pane="inout" hidden><canvas id="cvInOut"></canvas></div>
+    </div>
+    <p class="hint" id="wipHint"></p>
+  </section>
+
+  <div class="grid-2">
+    <section class="card" id="topoCard">
+      <div class="card-head"><h2>拓撲流向與燈號</h2><div id="legend" class="legend"></div></div>
+      <div id="topoBox" class="topo-box"></div>
+    </section>
+    <section class="card" id="stationCard">
+      <div class="card-head"><h2>站別績效</h2><span class="muted small">點選欄位標題排序</span></div>
+      <div class="table-scroll"><table class="tbl" id="stationTable"></table></div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head"><h2>CT／等待／稼動率</h2></div>
+      <div class="chart-box"><canvas id="cvCTUtil"></canvas></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>重工／報廢柏拉圖</h2></div>
+      <div class="chart-box"><canvas id="cvPareto"></canvas></div>
+    </section>
+  </div>
+
+  <section class="card" id="eventCard">
+    <div class="card-head"><h2>事件明細</h2><span id="eventCount" class="muted small"></span></div>
+    <div class="filters" id="eventFilters">
+      <div class="f-group"><span class="f-label">站別</span><div id="fStations" class="chips"></div></div>
+      <div class="f-group"><span class="f-label">類型</span><div id="fKinds" class="chips"></div></div>
+      <div class="f-row">
+        <input id="fSearch" type="search" placeholder="搜尋產品或原因…" aria-label="搜尋產品或原因">
+        <label class="field">起 <input id="fFrom" type="datetime-local" step="1"></label>
+        <label class="field">迄 <input id="fTo" type="datetime-local" step="1"></label>
+        <button id="fReset" class="btn small" type="button">清除篩選</button>
+      </div>
+    </div>
+    <div class="table-scroll tall-scroll"><table class="tbl" id="eventTable"></table></div>
+  </section>
+
+  <section class="card export-bar" id="exportBar">
+    <strong>匯出</strong>
+    <button class="btn" id="expEvents" type="button">事件 CSV</button>
+    <button class="btn" id="expWip" type="button">WIP 時間軸 CSV</button>
+    <button class="btn" id="expRelay" type="button">Relay 3.0 JSON</button>
+    <span class="muted small" id="expName"></span>
+  </section>
+</main>
+
+<div id="drawerMask" class="mask" hidden></div>
+<aside id="dataPanel" class="drawer" aria-hidden="true" aria-label="資料面板">
+  <div class="drawer-head"><h2>資料來源</h2><button id="dataClose" class="btn icon" type="button" aria-label="關閉">✕</button></div>
+  <div class="drawer-body">
+    <div id="dataSummary" class="summary"></div>
+    <fieldset class="cloud-box">
+      <legend>☁ 雲端即時（Supabase · 唯讀）</legend>
+      <p class="muted small">與老師版監控中心共用同一個資料庫。本頁只讀取 event／station_flow／station_wip，不會寫入或刪除任何資料。</p>
+      <label class="field block">Project URL<input id="cloudUrl" type="url" spellcheck="false" autocomplete="off"></label>
+      <label class="field block">Publishable / anon key<input id="cloudKey" type="text" spellcheck="false" autocomplete="off"></label>
+      <label class="field block">自動同步（秒，0 = 關閉）<input id="cloudPoll" type="number" min="0" max="600" step="5"></label>
+      <div class="row-btns">
+        <button id="cloudConnect" class="btn primary" type="button">連線並同步</button>
+        <button id="cloudReset" class="btn" type="button">還原預設連線</button>
+      </div>
+      <div id="cloudStatus" class="cloud-status" aria-live="polite"></div>
+    </fieldset>
+    <h3 class="drawer-sub">離線資料</h3>
+    <div class="row-btns">
+      <button id="loadSample" class="btn primary" type="button">一鍵載入範例</button>
+      <button id="clearData" class="btn" type="button">清除已儲存資料</button>
+    </div>
+    <div id="dropZone" class="drop" tabindex="0">拖曳 CSV / TSV 檔到此，或 <label class="link">選擇檔案<input id="fileInput" type="file" accept=".csv,.tsv,.txt" hidden></label></div>
+    <label class="field block">貼上表格（CSV 或 Excel 複製）
+      <textarea id="pasteArea" rows="6" placeholder="group_id,round_id,product_id,station_id,start_time,finish_time,duration_sec,event_kind,reason"></textarea>
+    </label>
+    <div class="row-btns"><button id="importBtn" class="btn primary" type="button">匯入</button></div>
+    <div id="importResult" class="import-result"></div>
+  </div>
+</aside>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
