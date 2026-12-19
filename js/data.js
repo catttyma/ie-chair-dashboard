@@ -1,4 +1,4 @@
-/* IE 儀表板融合版 V1 — data.js
+/* IE Chair 監控中心 — data.js
  * 資料模型 / 匯入 / 防呆 / 分析運算 / 匯出。window.IEData。
  * 純瀏覽器腳本（IIFE，無依賴），可於 file:// 使用。
  */

@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IE Chair 組裝線即時監控中心 · 融合完整版 V2</title>
+<title>IE Chair 組裝線即時監控中心</title>
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <header class="topbar" id="topbar">
   <div class="topbar-row">
-    <h1 class="brand">IE Chair 組裝線即時監控中心 <small>融合完整版 V2</small></h1>
+    <h1 class="brand">IE Chair 組裝線即時監控中心</h1>
     <div class="ctrl">
       <label class="field">組別
         <select id="groupSelect" aria-label="組別"></select>
@@ -32,7 +32,7 @@
   </div>
   <nav class="view-nav" id="viewNav" role="tablist" aria-label="頁面">
     <button type="button" role="tab" data-view="dashboard" aria-selected="true">📊 分析儀表板</button>
-    <button type="button" role="tab" data-view="production" aria-selected="false">🏭 生產監控（老師版）</button>
+    <button type="button" role="tab" data-view="production" aria-selected="false">🏭 生產監控</button>
     <button type="button" role="tab" data-view="admin" aria-selected="false">🛠 管理中心</button>
   </nav>
 </header>
@@ -104,9 +104,9 @@
     <span class="muted small" id="expName"></span>
   </section>
 </main>
-<!-- 老師版 A 站功能（由 js/production.js 渲染）：流程圖、統計摘要、Takt、WIP/Starved、Buffer、Rework 成本、Event Log -->
+<!-- 生產監控（由 js/production.js 渲染）：流程圖、統計摘要、Takt、WIP/Starved、Buffer、Rework 成本、Event Log -->
 <main class="wrap view" id="view-production" data-view="production" hidden></main>
-<!-- 老師版管理功能（由 js/admin.js 與 js/flowEditor.js 渲染）-->
+<!-- 管理中心（由 js/admin.js 與 js/flowEditor.js 渲染）-->
 <main class="wrap view" id="view-admin" data-view="admin" hidden></main>
 <div id="modalRoot"></div>
 
@@ -117,7 +117,7 @@
     <div id="dataSummary" class="summary"></div>
     <fieldset class="cloud-box">
       <legend>☁ 雲端即時（Supabase）</legend>
-      <p class="muted small">與老師版監控中心共用同一個資料庫。分析儀表板只讀取；寫入（模式切換、編輯流程、刪除）僅在「管理中心」以 PIN 解鎖後進行。</p>
+      <p class="muted small">使用本系統自有的 Supabase 資料庫（設定見 js/config.js）。分析儀表板只讀取；寫入（模式切換、編輯流程、刪除）僅在「管理中心」以 PIN 解鎖後進行。</p>
       <label class="field block">Project URL<input id="cloudUrl" type="url" spellcheck="false" autocomplete="off"></label>
       <label class="field block">Publishable / anon key<input id="cloudKey" type="text" spellcheck="false" autocomplete="off"></label>
       <label class="field block">自動同步（秒，0 = 關閉）<input id="cloudPoll" type="number" min="0" max="600" step="5"></label>
@@ -146,6 +146,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/charts.js"></script>
+<script src="js/config.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/sb.js"></script>
 <script src="js/admin.js"></script>

@@ -1,12 +1,12 @@
-/* 生產監控頁（老師版 A 站「全部監控／分析／匯出」功能的融合版重寫）
+/* 生產監控頁（監控／分析／匯出）
  * window.IEProduction = { render() }
  * 全程唯讀：只透過 window.IESB 發 GET；刪除單筆紀錄一律交給 window.IEAdmin.deleteEvent(id)。
- * 計算口徑與老師版 reference/A_teacher_original.html 完全一致（函式名稱沿用老師版）。
+ * 計算口徑：CT、等待（600 秒門檻）、稼動率、Takt、WIP／Starved 與 Relay JSON 3.0 匯出。
  */
 (function () {
   'use strict';
 
-  var TEACHER_QR = 'https://lctsaio365.github.io/Class_B/qrcode.html';
+  var QR_PAGE = 'qrcode.html'; // 本站工站 QR 桌牌頁
   var POLL_MS = 6000;
   var IE_IDLE_PAUSE_LIMIT_MS = 600 * 1000;
 
@@ -47,7 +47,7 @@
     document.head.appendChild(l);
   }
 
-  /* ---------- 場次判斷（老師版同名函式） ---------- */
+  /* ---------- 場次判斷 ---------- */
   function isTestProductId(pid) { return (pid || '').trim().toUpperCase().startsWith('TEST'); }
   function getTestRoundFromProductId(pid) {
     var s = (pid || '').trim().toUpperCase();
@@ -129,7 +129,7 @@
   }
   function isExplicitlyClearedFlow(fk) { return !!(fk && lsJson('ie_chair_explicitly_cleared_flows', {})[fk]); }
 
-  /* ---------- 流程讀取（唯讀，繼承規則同老師版 fetchAndResolveFlowsForRound） ---------- */
+  /* ---------- 流程讀取（唯讀，繼承規則 fetchAndResolveFlowsForRound） ---------- */
   function dedupeFlowRows(rows) {
     if (!Array.isArray(rows)) return [];
     var seen = {}, out = [];
@@ -233,7 +233,7 @@
             '<button class="btn small" type="button" data-act="reload">立即重新整理</button>' +
             '<button class="btn small" type="button" id="pr-downloadBtn" data-act="csv" disabled>⬇ 事件 CSV</button>' +
             '<button class="btn small" type="button" id="pr-downloadJsonBtn" data-act="json" disabled>⬇ Relay JSON 3.0</button>' +
-            '<a class="btn small pr-qr" id="pr-qr" href="' + TEACHER_QR + '" target="_blank" rel="noopener" hidden>🖨 前往 QR Code 頁</a>' +
+            '<a class="btn small pr-qr" id="pr-qr" href="' + QR_PAGE + '" target="_blank" rel="noopener" hidden>🖨 前往 QR Code 頁</a>' +
           '</div></div>' +
         '<div class="pr-row">' +
           '<span class="pr-pill" id="pr-modeInfo">系統場次：讀取中…</span>' +
@@ -1251,7 +1251,7 @@
     if (qr) {
       if (S.group) {
         var rp = vr.mode === 'OFFICIAL' ? 'OFFICIAL' : String(vr.round || S.testRound);
-        qr.href = TEACHER_QR + '?group=' + enc(S.group) + '&round=' + enc(rp); qr.hidden = false;
+        qr.href = QR_PAGE + '?group=' + enc(S.group) + '&round=' + enc(rp); qr.hidden = false;
         qr.textContent = '🖨 前往【' + S.group + ' - ' + vr.label + '】QR Code 桌牌與料號設定 ❯';
       } else qr.hidden = true;
     }

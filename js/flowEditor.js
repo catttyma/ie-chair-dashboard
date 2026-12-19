@@ -1,4 +1,4 @@
-/* 工站拓撲編輯器（移植自老師版 A 站 openFlowModal / saveCustomFlow 等，雲端行為相同）
+/* 工站拓撲編輯器（openFlowModal / saveCustomFlow 等）
  * window.IEFlow = { open(group, roundKey), resolveFlow(group, roundKey), ... }
  * 全部雲端存取透過 IESB；所有寫入需 IEAdmin.isUnlocked()。
  */
@@ -131,7 +131,7 @@
     return out;
   }
 
-  // 老師版 fetchAndResolveFlowsForRound 的繼承規則；回傳 {rows, source, flowKey, vr}
+  // 原版 fetchAndResolveFlowsForRound 的繼承規則；回傳 {rows, source, flowKey, vr}
   function resolveInternal(group, roundKey) {
     return getSys(group).then(function (sys) {
       var vr = viewRoundOf(group, roundKey, sys), flowKey = getFlowKeyForRound(group, vr);
@@ -187,7 +187,7 @@
     }).catch(function () {});
   }
 
-  // 精準刪除該組該場次 event / wip_timeline / production_run（老師版 deleteGroupRoundEvents）
+  // 精準刪除該組該場次 event / wip_timeline / production_run
   function deleteGroupRoundEvents(group, vr) {
     var g = encodeURIComponent(group), p;
     if (vr.mode === 'OFFICIAL') p = IESB.del('event?group_id=eq.' + g + '&product_id=not.ilike.TEST*');
@@ -213,7 +213,7 @@
     Object.keys(set).forEach(function (s) { if (ordered.indexOf(s) < 0) ordered.push(s); });
     return ordered.length ? ordered : ALL_STATIONS.slice();
   }
-  // 只含正常流向（REWORK 不算前置站，同老師版 ieBufferIds）
+  // 只含正常流向（REWORK 不算前置站， ieBufferIds）
   function modalPairs() {
     var out = [];
     document.querySelectorAll('#flowRowsContainer .flow-row').forEach(function (r) {

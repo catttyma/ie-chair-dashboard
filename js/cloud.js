@@ -1,17 +1,17 @@
-/* IE 儀表板融合版 V1 — 雲端資料來源（Supabase REST，唯讀）
- * 只發 GET，不寫入、不刪除；與老師版共用同一個資料庫。
+/* IE Chair 監控中心 — 儀表板資料讀取（Supabase REST，唯讀）
+ * 只發 GET，不寫入、不刪除。
  * 對外：window.IECloud = { DEFAULTS, getSettings, saveSettings, fetchDataset }
  */
 (function () {
   'use strict';
 
-  // [HOOK] 預設連線：老師版 A 站網頁中公開的 publishable key（僅允許 RLS 開放的讀取）
+  // [HOOK] 預設連線來自 js/config.js
   var DEFAULTS = {
-    url: 'https://dnbngzuwaltmkalfyydk.supabase.co',
-    key: 'sb_publishable_DeHuWKMzk_smJiNPn4XJfw_-q0MiP-s',
+    url: (window.IE_CONFIG && window.IE_CONFIG.supabaseUrl) || '',
+    key: (window.IE_CONFIG && window.IE_CONFIG.supabaseKey) || '',
     pollSec: 15 // [HOOK] 自動同步間隔；0 = 關閉
   };
-  var LS = 'ie_fusion_cloud_v1';
+  var LS = 'ie_cloud_v2'; // v2：改用自有資料庫，舊設定不再沿用
   var PAGE = 1000;
 
   function getSettings() {
@@ -20,6 +20,7 @@
     return {
       url: s.url || DEFAULTS.url,
       key: s.key || DEFAULTS.key,
+      configured: !!((s.url || DEFAULTS.url) && (s.key || DEFAULTS.key)),
       pollSec: s.pollSec == null ? DEFAULTS.pollSec : Number(s.pollSec),
       enabled: s.enabled !== false
     };
@@ -69,7 +70,7 @@
         c._ids[id] = { station_id: id, station_name: r.station_name || id, wip_limit: 0, init_wip: 0, supply_mode: 'FINITE' };
         c.stations.push(c._ids[id]);
       }
-      // 老師版 ieBufferIds：REWORK（重工回流）連線不算正常流向邊
+      // REWORK（重工回流）連線不算正常流向邊
       if (String(r.line_type || '').toUpperCase() === 'REWORK') return;
       var nx = r.next_station_id ? String(r.next_station_id).toUpperCase() : null;
       var dup = c.flow_edges.some(function (e) { return e.from === id && e.to === nx; });
@@ -107,7 +108,7 @@
       }
     });
 
-    // 無上游的來源站 = 無限供應（老師版「無限 Buffer」口徑）
+    // 無上游的來源站 = 無限供應（「無限 Buffer」口徑）
     Object.keys(configs).forEach(function (k) {
       var c = configs[k], hasUp = {};
       c.flow_edges.forEach(function (e) { if (e.to) hasUp[e.to] = 1; });
@@ -120,6 +121,7 @@
 
   function fetchDataset(cfg) {
     cfg = cfg || getSettings();
+    if (!cfg.url || !cfg.key) return Promise.reject(new Error('尚未設定資料庫：請在 js/config.js 填入 Supabase URL 與 publishable key'));
     var t0 = Date.now();
     return Promise.all([
       getAll(cfg, 'event?select=*&order=start_time.asc'),
